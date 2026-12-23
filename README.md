@@ -116,7 +116,7 @@ npm run build:sdk    # 仅重新打包 fishpi-play 并替换 index.html 中的 S
 
 ### GitHub Pages 部署
 
-仓库内置 `.github/workflows/deploy-pages.yml`：推送到 `main` / `master` 或手动触发 `workflow_dispatch` 时，会校验 `index.html`、仅把 `index.html`（以及可选的根目录 `CNAME`、`404.html`）打包为 Pages artifact 并发布到 GitHub Pages（`actions/configure-pages` + `upload-pages-artifact` + `deploy-pages`）。
+仓库内置 `.github/workflows/deploy-pages.yml`：推送到 `main` / `master` 或手动触发 `workflow_dispatch` 时，`build` 任务会校验 `index.html`、仅把 `index.html`（以及可选的根目录 `CNAME`、`404.html`）打包为 Pages artifact，再由独立的 `deploy` 任务发布到 GitHub Pages（`actions/configure-pages` + `upload-pages-artifact` + `deploy-pages`）。拆分构建与部署任务可避免重跑失败任务时再次上传同名 artifact 导致 `Multiple artifacts named "github-pages"`。
 
 使用方法：
 
