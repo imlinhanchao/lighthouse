@@ -198,13 +198,13 @@
 | 配置 | `GAME_KEY = 'lighthouse'`；`PLATFORM_BASE = 'https://play.adventext.fun'`；回调路径 `/`（需部署在站点根路径）；`SIGN_SECRET` 内联于前端 |
 | SDK 引入 | `scripts/build-sdk.mjs` 校验 `fishpi-play@0.0.6` 并用 esbuild 打包为 IIFE（显式设置全局 `window.FishpiPlay = { GameSDK }`），经 `scripts/lib/protect.mjs` 混淆 + RC4 加密后写入 `index.html` 的 `<fishpi-play:start>` / `<fishpi-play:end>` 标记之间；运行时先解密再执行，不加载 CDN |
 | 登录 | 标题面板登录按钮或排行榜内登录按钮 → `sdk.login(returnUrl)`；`returnUrl` 保留 `lang` 与普通参数，追加 `auth=1`（排行榜入口再加 `board=1`）并剔除 `openid.*` / `redirect`；回调 `/?openid...&redirect=...` 由 `sdk.initAuth()` 换 token 后跳回干净地址 |
-| 会话恢复 | 页面启动若 `token_lighthouse` 存在则调用 `getUserProfile()` 校验；401 / `Invalid Token` 退出登录，其他错误保留 token 但本次以游客界面运行；`auth=1` 标记在读取后用 `history.replaceState` 清除 |
+| 会话恢复 | 页面启动若 `token_lighthouse` 存在则调用 `getUserProfile()` 校验；校验成功后调用 `sdk.connectRealtime()` 建立 WebSocket 实时连接，以便平台识别用户在线状态；401 / `Invalid Token` 退出登录并关闭实时连接，其他错误保留 token 但本次以游客界面运行；`auth=1` 标记在读取后用 `history.replaceState` 清除 |
 | 云存档 | 内容 `{"v":1,"best":N}`（单槽位覆盖）；登录后 `getArchive()` 与本地 `harborlight.best.v1` 取 `max`：云端更高同步回本地，本地更高或云端无有效存档则回写；读取失败不写入，避免覆盖更高云端分；退出登录保留本地最佳 |
 | 刚登录补交 | 仅当 URL 带 `auth=1` 且合并后 `best > 0` 时调用一次 `submitScore(best)`（不带 metadata）；普通刷新不重复提交 |
 | 设备分榜 | 页面加载时一次性判定 `IS_MOBILE_DEVICE`：`matchMedia('(pointer: coarse)')` 为真或 UA 匹配 `Android / iPhone / iPad / iPod / Mobile / HarmonyOS` 归入手机榜 `mobile`，否则归入 PC 榜 `pc`（`DEVICE_BOARD`）；整局与提交期间保持不变（旋转屏幕或拖动窗口不切榜） |
 | 结算提交 | 已登录且 `score > 0` 时自动 `submitScore(score, { board: DEVICE_BOARD, metadata: { rescued, combo } })`（`combo = maxMult`）；服务端仅保留严格更高分，`updated` 为真显示「已刷新排行榜纪录！」，否则显示「云端最佳：N」；结果中更高的云端分会兜底更新本地最佳，并写入云存档；0 分不提交；失败显示轻提示并保留本地最佳 |
 | 排行榜面板 | `pc` / `mobile` 两个榜单，`page=1`、`pageSize=20`；面板带 `PC 榜` / `手机榜` 标签页，默认激活当前设备的 `DEVICE_BOARD`，可切换查看另一榜（切换时重置数据与请求序号并重新请求）；展示排名、头像（失败/无头像回退首字）、昵称、分数、`metadata` 副行「救回 N 艘 · 最高连击 ×M」；我的名次栏显示 `myRank`（含总人数）；当前设备榜未上榜显示「暂未上榜 · 最佳 N」，查看另一榜未上榜显示「未在该榜单上榜」；本人行高亮；支持刷新、网络错误重试；401 清除 token 并提示重新登录；未登录显示登录提示与登录按钮（隐藏标签页） |
-| 游客 / 离线 | 未登录或平台不可用时可完整游玩并保存本地最佳；结算面板对游客显示登录提示，排行榜显示登录入口；任何平台失败不阻塞游戏流程 |
+| 游客 / 离线 | 未登录或平台不可用时可完整游玩并保存本地最佳；结算面板对游客显示登录提示，排行榜显示登录入口；任何平台失败（含实时连接失败）不阻塞游戏流程，退出登录 / 401 时关闭实时连接 |
 | 键盘 / 焦点 | 排行榜为覆盖在标题 / 结算之上的面板：`Escape` 关闭并回到原模式（不误触返回标题），打开后焦点进入面板（游客聚焦登录按钮，已登录聚焦返回按钮），关闭后焦点回到打开它的入口按钮；排行榜打开时 `Enter` / `Space` 不触发开局 |
 | 调试钩子 | `window.__harborlight.platform` 只读快照；`openLeaderboard / closeLeaderboard / refreshLeaderboard / login / logout / debugGameOver(...)` 供自动化测试使用 |
 

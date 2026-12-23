@@ -17,6 +17,7 @@
  *   - 登录回调：initAuth 换 token 后跳回、自动打开排行榜、签名与请求参数正确
  *   - 登录按钮：login-url 的 gameKey / redirect（标题 / 排行榜入口）
  *   - 登录失败提示
+ *   - 登录后建立实时 WebSocket 连接（connectRealtime），退出登录 / 401 失效后关闭
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -70,6 +71,45 @@ const MOCK_SCRIPT = String.raw`(() => {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
   };
   const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} };
+  class MockWebSocket {
+    constructor(url) {
+      this.url = String(url);
+      this.readyState = 0;
+      this.binaryType = 'blob';
+      this.onopen = null; this.onclose = null; this.onmessage = null; this.onerror = null;
+      this._listeners = { open: [], close: [], message: [], error: [] };
+      this._record = { url: this.url, closed: false };
+      window.__mockRealtime = window.__mockRealtime || [];
+      window.__mockRealtime.push(this._record);
+      setTimeout(() => {
+        if (this.readyState !== 0) return;
+        this.readyState = 1;
+        this._emit('open', { type: 'open', target: this });
+      }, 0);
+    }
+    addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); }
+    removeEventListener(type, fn) { this._listeners[type] = (this._listeners[type] || []).filter((f) => f !== fn); }
+    _emit(type, event) {
+      const handler = this['on' + type];
+      if (typeof handler === 'function') handler(event);
+      for (const fn of this._listeners[type] || []) {
+        if (typeof fn === 'function') fn(event);
+        else if (fn && typeof fn.handleEvent === 'function') fn.handleEvent(event);
+      }
+    }
+    send(data) {
+      window.__mockRealtimeSent = window.__mockRealtimeSent || [];
+      window.__mockRealtimeSent.push({ url: this.url, data });
+    }
+    close() {
+      if (this.readyState === 3) return;
+      this.readyState = 3;
+      this._record.closed = true;
+      this._emit('close', { type: 'close', code: 1000, reason: '', target: this, wasClean: true });
+    }
+  }
+  Object.assign(MockWebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  window.WebSocket = MockWebSocket;
   const readServer = () => {
     const s = readJson(SERVER_KEY, null);
     return s && typeof s === 'object' ? { archive: s.archive ?? null, entries: Array.isArray(s.entries) ? s.entries : [] } : { archive: null, entries: [] };
@@ -376,6 +416,8 @@ try {
   check('云端更高时只读存档不回写、不补交分数', c.some((x) => x.pathname === '/api/storage/archive' && x.method === 'GET') && !c.some((x) => x.pathname === '/api/storage/archive' && x.method === 'POST') && !c.some((x) => x.pathname === '/api/leaderboard/submit'), c.map((x) => x.method + ' ' + x.pathname).join(', '));
   const profileCall = c.find((x) => x.pathname === '/api/user/profile');
   check('请求携带 Bearer token', profileCall && profileCall.headers.authorization === 'Bearer token-u1', profileCall && profileCall.headers.authorization);
+  const rt = await evaluate('window.__mockRealtime || []');
+  check('已登录时建立实时连接以同步在线状态', rt.length === 1 && rt[0].url === 'wss://play.adventext.fun?token=token-u1' && rt[0].closed === false, JSON.stringify(rt));
 
   await DOM(`document.querySelector('#boardBtnTitle').click(); return true;`);
   await waitFor(`window.__harborlight.platform.board.loading === false && window.__harborlight.platform.board.items.length === 3`, 5000, 'leaderboard loaded');
@@ -452,6 +494,8 @@ try {
       chipHidden: document.querySelector('#accountChip').hidden,
     };`);
   check('退出登录清除 token 并保留本地最佳分', ui.token === null && ui.best === '500' && !ui.loginHidden && ui.chipHidden, JSON.stringify(ui));
+  const rtAfterLogout = await evaluate('window.__mockRealtime || []');
+  check('退出登录后关闭实时连接', rtAfterLogout.length === 1 && rtAfterLogout[0].closed === true, JSON.stringify(rtAfterLogout));
   const callsBeforeGuestBoard = (await calls()).length;
   await DOM(`document.querySelector('#boardBtnTitle').click(); return true;`);
   await sleep(120);
@@ -598,6 +642,8 @@ try {
       boardOpenPanel: !document.querySelector('#panelBoard').hidden,
     };`);
   check('排行榜 401 失效后退出并提示重新登录', p.boardOpen && !ui.guestHidden && !ui.stateHidden && ui.stateText === '登录已失效，请重新登录。' && ui.token === null && !ui.loginBtnHidden && ui.boardOpenPanel, JSON.stringify(ui));
+  const rtExpired = await evaluate('window.__mockRealtime || []');
+  check('登录失效后关闭实时连接', rtExpired.length === 1 && rtExpired[0].closed === true, JSON.stringify(rtExpired));
 
   // ------------------------------------------------------------------
   // Scenario 5: OAuth callback -> initAuth -> redirect -> auto leaderboard
@@ -640,6 +686,8 @@ try {
   check('回调后自动登录、清理 URL 并打开排行榜', locationHrefOk(await evaluate('location.href'), BASE) && p.loggedIn && p.boardOpen && !ui.chipHidden && ui.accountName === '守灯人阿灯' && !ui.panelBoardHidden && g.mode === 'title', JSON.stringify({ url: await evaluate('location.href'), boardOpen: p.boardOpen }));
   check('新用户本地最佳回写存档并补交上榜', g.best === 450 && ui.titleBest === '450' && cbSubmit && cbSubmit.body.score === 450 && cbSubmit.body.board === 'pc' && cbSubmit.body.metadata === undefined && submitSignatureOk(cbSubmit.body) && p.board.items.length === 2 && ui.rows === 2 && ui.meIndex === 1 && ui.myRankText === '我的名次：第 2 名（共 2 人）', JSON.stringify({ best: g.best, submit: cbSubmit && cbSubmit.body, rank: ui.myRankText }));
   check('回调后存档与排行榜顺序正确', c.map((x) => x.method + ' ' + x.pathname).join(' | ').includes('POST /api/auth/verify') && c.some((x) => x.pathname === '/api/storage/archive' && x.method === 'POST') && c.some((x) => x.pathname === '/api/leaderboard'), c.map((x) => x.method + ' ' + x.pathname).join(' | '));
+  const rtCallback = await evaluate('window.__mockRealtime || []');
+  check('回调登录后建立实时连接', rtCallback.length === 1 && rtCallback[0].url === 'wss://play.adventext.fun?token=cb-token' && rtCallback[0].closed === false, JSON.stringify(rtCallback));
 
   // ------------------------------------------------------------------
   // Scenario 6: login button requests + failures

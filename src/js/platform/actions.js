@@ -18,6 +18,25 @@ function isAuthError(err) {
   const msg = String((err && err.message) || err || '');
   return /Invalid Token|Unauthorized|HTTP Error:\s*401/i.test(msg);
 }
+let realtimeSdk = null;
+function connectRealtime() {
+  const sdk = platform.sdk;
+  if (!sdk || !platform.user || realtimeSdk === sdk) return;
+  try {
+    sdk.connectRealtime();
+    realtimeSdk = sdk;
+  } catch (_) {
+    realtimeSdk = null;
+  }
+}
+function disconnectRealtime() {
+  const sdk = platform.sdk;
+  if (!sdk) return;
+  if (realtimeSdk === sdk) realtimeSdk = null;
+  try {
+    if (sdk.ws && typeof sdk.ws.close === 'function') sdk.ws.close();
+  } catch (_) {}
+}
 function parseArchive(content) {
   try {
     const data = JSON.parse(content);
@@ -116,6 +135,7 @@ async function handleLogin(openBoardAfter) {
   }
 }
 async function invalidateSession() {
+  disconnectRealtime();
   try { if (platform.sdk) await platform.sdk.logout(); } catch (_) {}
   platform.user = null;
   platform.board.data = null;
@@ -125,6 +145,7 @@ async function handleLogout() {
   if (!platform.sdk || platform.busy) return;
   platform.busy = true;
   updateAccountUi();
+  disconnectRealtime();
   try { await platform.sdk.logout(); } catch (_) {}
   platform.user = null;
   platform.busy = false;
@@ -252,8 +273,10 @@ async function initPlatform() {
     updateBoardUi();
     try {
       platform.user = await platform.sdk.getUserProfile();
+      connectRealtime();
       await syncOnLogin(justLoggedIn);
     } catch (err) {
+      disconnectRealtime();
       if (isAuthError(err)) { try { await platform.sdk.logout(); } catch (_) {} }
       platform.user = null;
     }
@@ -268,5 +291,5 @@ async function initPlatform() {
 export {
   isAuthError, parseArchive, loadLeaderboard, switchBoard, openLeaderboard, closeLeaderboard,
   handleLogin, invalidateSession, handleLogout, saveArchiveBest, submitLeaderboardScore,
-  submitRunScore, syncOnLogin, initPlatform,
+  submitRunScore, syncOnLogin, initPlatform, connectRealtime, disconnectRealtime,
 };

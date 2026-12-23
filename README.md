@@ -85,8 +85,8 @@
 
 1. 点击标题面板的「登录」（或排行榜内的「登录」）会调用 `sdk.login()`，请求 `/api/auth/login-url?gameKey=lighthouse&redirect=...`，回跳地址附带 `?auth=1`（从排行榜登录时额外带 `&board=1`），并保留 `?lang=`。
 2. 平台跳转摸鱼派登录后回到 `/?openid...&redirect=...`；`index.html` 启动时调用 `sdk.initAuth()`，向 `/api/auth/verify` 换取 token 并存入 `localStorage['token_lighthouse']`，随后跳回不含登录参数的干净地址（`?lang=...&auth=1[&board=1]`），并清理标记参数。
-3. 页面加载时若存在 token，会静默调用 `getUserProfile()` 校验：有效则拉取云存档并合并最佳分；普通刷新不会重复补交排行榜，只有刚登录（带 `auth=1`）且历史最佳 > 0 时补交一次；若从排行榜入口登录则自动重新打开排行榜。
-4. 401 / `Invalid Token` 会清除 token 并回到游客界面；其他网络错误不强制登出（保留 token，下次加载重试），游戏仍可离线游玩。
+3. 页面加载时若存在 token，会静默调用 `getUserProfile()` 校验：有效则调用 `connectRealtime()` 建立实时 WebSocket 连接（平台据此识别用户在线状态），并拉取云存档合并最佳分；普通刷新不会重复补交排行榜，只有刚登录（带 `auth=1`）且历史最佳 > 0 时补交一次；若从排行榜入口登录则自动重新打开排行榜。
+4. 401 / `Invalid Token` 会清除 token、关闭实时连接并回到游客界面；主动退出登录同样关闭实时连接；其他网络错误不强制登出（保留 token，下次加载重试），游戏仍可离线游玩。
 
 ### 云存档与排行榜语义
 

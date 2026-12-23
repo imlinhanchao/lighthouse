@@ -58,19 +58,19 @@ node tests/platform-smoke.mjs
 npm test
 ```
 
-脚本每次启动临时本地 HTTP 服务器（把 `index.html` 提供在根路径 `/`），在页面加载前通过 `Page.addScriptToEvaluateOnNewDocument` 注入模拟的 `fetch` 与可跨页面存活的模拟平台状态（`localStorage`），并记录所有请求到 `harborlight.test.calls`；回调场景用模拟的 `verify` 响应完成 `initAuth()` → 跳转 → 新页面恢复。模拟平台按 `board` 分别保存与返回 `pc` / `mobile` 榜单。最近一次运行 **58 项全部通过**，覆盖：
+脚本每次启动临时本地 HTTP 服务器（把 `index.html` 提供在根路径 `/`），在页面加载前通过 `Page.addScriptToEvaluateOnNewDocument` 注入模拟的 `fetch`、模拟 `WebSocket` 与可跨页面存活的模拟平台状态（`localStorage`），并记录所有请求到 `harborlight.test.calls`；回调场景用模拟的 `verify` 响应完成 `initAuth()` → 跳转 → 新页面恢复。模拟平台按 `board` 分别保存与返回 `pc` / `mobile` 榜单。最近一次运行 **62 项全部通过**，覆盖：
 
 | 场景 | 验证内容 | 结果 |
 | --- | --- | --- |
 | 游客模式 | 标题显示「登录」与「排行榜」；打开排行榜显示登录提示、不发请求、聚焦登录按钮；`Esc` 关闭并恢复入口焦点；`debugGameOver(123,2,2)` 本地保存 123、显示新纪录与游客提示；结算可打开排行榜并返回焦点 | PASS |
-| 已有 token + 云端更高 | 自动 `getUserProfile` 校验；拉取云存档 `{"v":1,"best":500}` 与本地 300 取 max → best=500 并写回本地；不 POST 存档、不补交排行榜；请求带 `Authorization: Bearer token-u1` | PASS |
+| 已有 token + 云端更高 | 自动 `getUserProfile` 校验；登录成功调用 `connectRealtime()` 建立 `wss://play.adventext.fun?token=token-u1`；拉取云存档 `{"v":1,"best":500}` 与本地 300 取 max → best=500 并写回本地；不 POST 存档、不补交排行榜；请求带 `Authorization: Bearer token-u1` | PASS |
 | PC / 手机分榜展示 | PC 桌面设备 `deviceBoard=pc`；默认激活「PC 榜」且只显示 PC 3 条（首名 900）；请求 `?board=pc&page=1&pageSize=20`；本人行高亮、副行「救回 12 艘 · 最高连击 ×4」、我的名次「第 2 名（共 3 人）」；切换到「手机榜」请求 `?board=mobile&page=1&pageSize=20`，显示手机榜 2 条（首名「手机船长」1,500）、标签高亮正确、本人未上榜显示「未在该榜单上榜」；切回 PC 榜恢复数据与名次；刷新按钮重新请求当前榜单成功 | PASS |
 | 移动设备分榜 | 触屏移动仿真下 `matchMedia('(pointer: coarse)')=true` → `deviceBoard=mobile`；700 分结算带 `metadata:{rescued:9,combo:3}` 提交到 `board:'mobile'`（签名正确）；打开排行榜默认手机榜、请求 `?board=mobile...`、本人第 2 且高亮；切到 PC 榜显示「未在该榜单上榜」 | PASS |
-| 退出登录 | token 移除、本地最佳保留 500、回到登录按钮；再开排行榜显示登录提示且无新请求 | PASS |
+| 退出登录 | token 移除、本地最佳保留 500、关闭实时连接、回到登录按钮；再开排行榜显示登录提示且无新请求 | PASS |
 | 本地更高 + `auth=1` 补交 | URL 清理为 `?lang=zh`；POST 存档 `{"v":1,"best":800}`；补交一次 `submitScore(800)` 到 `pc` 榜（无 metadata），HMAC-SHA256 签名经 Node `crypto` 校验正确 | PASS |
 | 结算提交 | 1000 分带 `metadata:{rescued:12,combo:4}` 提交到 `pc` 榜且签名正确；返回 `updated:true` 显示「已刷新排行榜纪录！」、新纪录徽章、best/localStorage/存档/榜单均更新为 1000；结算内打开排行榜本人第 1 且副行正确；`Esc` 仅关闭排行榜；400 分提交返回 `updated:false` 显示「云端最佳：1,000」且不覆盖榜单元数据；0 分不提交 | PASS |
-| 排行榜错误与 401 | 模拟 500 显示「排行榜加载失败，请检查网络后重试。」且无行；清除错误点刷新恢复正常；模拟 401 清除 token、显示「登录已失效，请重新登录。」并回到游客状态且面板保持打开 | PASS |
-| OAuth 回调端到端 | 访问 `/?openid.ns=...&redirect=...` → POST `/api/auth/verify`（含 `gameKey=lighthouse` 与 openid 参数）→ 保存 `cb-token` → 跳转并清理 URL 为 `?lang=zh` → 自动登录、本地 450 回写存档并补交上榜（签名正确）→ 自动打开排行榜、第 2 名、本人高亮；请求顺序为 verify → profile → archive GET → archive POST → submit → archive POST → leaderboard | PASS |
+| 排行榜错误与 401 | 模拟 500 显示「排行榜加载失败，请检查网络后重试。」且无行；清除错误点刷新恢复正常；模拟 401 清除 token、关闭实时连接、显示「登录已失效，请重新登录。」并回到游客状态且面板保持打开 | PASS |
+| OAuth 回调端到端 | 访问 `/?openid.ns=...&redirect=...` → POST `/api/auth/verify`（含 `gameKey=lighthouse` 与 openid 参数）→ 保存 `cb-token` → 跳转并清理 URL 为 `?lang=zh` → 自动登录、建立 `wss://play.adventext.fun?token=cb-token` 实时连接、本地 450 回写存档并补交上榜（签名正确）→ 自动打开排行榜、第 2 名、本人高亮；请求顺序为 verify → profile → archive GET → archive POST → submit → archive POST → leaderboard | PASS |
 | 登录按钮与失败 | 登录地址请求失败提示「登录失败，请重试。」并恢复可点；标题登录请求 `gameKey=lighthouse`、`redirect=<origin>/?lang=zh&auth=1`；排行榜内登录请求 `redirect=<origin>/?lang=zh&auth=1&board=1` | PASS |
 | 多尺寸面板适配 | 390×844 / 320×568 / 844×390 下标题、排行榜（含双榜单标签页，20 行可滚动）、结算面板均位于视口内：390×844 高 630 / 577 / 561px；320×568 高 521 / 517 / 491px；844×390 高 323 / 330 / 350px | PASS |
 | 运行日志 | 全程无 JS 异常、`console.error` 或未预期请求 | PASS |
