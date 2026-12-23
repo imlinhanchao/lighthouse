@@ -1,0 +1,16 @@
+{
+  "name": "harborlight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Harborlight — a single-file lighthouse game with optional fishpi-play platform integration.",
+  "scripts": {
+    "build": "node scripts/build-sdk.mjs",
+    "test": "node tests/cdp-mobile-smoke.mjs && node tests/platform-smoke.mjs"
+  },
+  "dependencies": {
+    "fishpi-play": "0.0.6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
