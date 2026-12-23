@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06131c">
+<meta name="description" content="海港灯火 Harborlight — a small game of light and storm. Sweep your lighthouse beam across a dark bay and guide lost ships home.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="海港灯火">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306131c'/%3E%3Cpath d='M28 28h8l4 28H24z' fill='%23f6ead2'/%3E%3Cpath d='M26 39h12l1 6H25zM24 49h16l1 7H23z' fill='%23b44c38'/%3E%3Cpath d='M23 28L32 12l9 16z' fill='%23a34c3d'/%3E%3Ccircle cx='32' cy='23' r='3.2' fill='%23ffd27a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<title>Harborlight — A Lighthouse in the Storm</title>
+<!-- @inject:styles -->
+</head>
+</head>
+<body data-mode="title">
+<div id="app">
+  <canvas id="game" role="img" aria-label="Harborlight: a lighthouse on a dark bay at night. Sweep its beam across the water to guide lost ships home."></canvas>
+
+  <div id="hud" class="hud" aria-label="Game status">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="eyebrow" data-i18n="eyebrow">Light gathered</div>
+        <div id="score" class="score">0</div>
+        <div id="combo" class="combo" aria-hidden="true">
+          <div class="combo-top"><span data-i18n="combo">Combo</span><strong id="comboMult">×2</strong></div>
+          <div class="combo-track"><i id="comboFill"></i></div>
+        </div>
+        <div class="best"><span data-i18n="best">Best</span> <span id="hudBest">0</span></div>
+      </div>
+      <div class="hud-right">
+        <div id="lives" class="lives" role="img" aria-label="3 of 3 flames lit">
+          <span class="flame is-lit"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.3c.5 3.4 5.1 5.4 5.1 10.1a5.3 5.3 0 0 1-10.6 0c0-2.2 1.2-4.2 2.5-5.5.1 2.2 1.4 2.9 2.3 2.9 0-2.6-.6-4.8.7-7.5Z"/></svg></span>
+          <span class="flame is-lit"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.3c.5 3.4 5.1 5.4 5.1 10.1a5.3 5.3 0 0 1-10.6 0c0-2.2 1.2-4.2 2.5-5.5.1 2.2 1.4 2.9 2.3 2.9 0-2.6-.6-4.8.7-7.5Z"/></svg></span>
+          <span class="flame is-lit"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.3c.5 3.4 5.1 5.4 5.1 10.1a5.3 5.3 0 0 1-10.6 0c0-2.2 1.2-4.2 2.5-5.5.1 2.2 1.4 2.9 2.3 2.9 0-2.6-.6-4.8.7-7.5Z"/></svg></span>
+        </div>
+        <div class="hud-tools">
+          <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+          </button>
+          <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute (M)">
+            <svg class="ico-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+            <svg class="ico-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path d="m15.5 9.5 5 5m0-5-5 5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint" class="hint" aria-hidden="true">Aim with your mouse · Keep a ship in your beam to guide it home</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="overlay" data-panel="title">
+    <section id="panelTitle" class="panel">
+      <div class="panel-bar">
+        <div class="account" id="accountBox">
+          <button id="loginBtn" class="account-pill" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+            <span id="loginBtnText" data-i18n="login">Sign in</span>
+          </button>
+          <span id="accountChip" class="account-pill account-chip" hidden>
+            <span class="account-avatar" aria-hidden="true"><span id="accountInitial">·</span><img id="accountAvatarImg" alt="" referrerpolicy="no-referrer" hidden></span>
+            <span class="account-name" id="accountName"></span>
+            <button id="logoutBtn" class="account-logout" type="button" data-i18n="logout">Sign out</button>
+          </span>
+        </div>
+        <button class="lang-pill" type="button" data-lang-toggle aria-label="Switch to Chinese">中文</button>
+      </div>
+      <div class="kicker" data-i18n="kicker">A lighthouse in the storm</div>
+      <h1><span data-i18n="titleA">Harbor</span><span class="lit" data-i18n="titleB">light</span></h1>
+      <p class="tagline" data-i18n="tagline">The night is wide and the rocks are hungry. Sweep your beam across the bay and bring the lost ships home.</p>
+      <div class="actions title-actions">
+        <button id="playBtn" class="primary" type="button"><span data-i18n="play">Light the lamp</span><kbd>Enter</kbd></button>
+        <button id="boardBtnTitle" class="ghost" type="button" data-i18n="leaderboard">Leaderboard</button>
+      </div>
+      <ul class="how">
+        <li><b>1</b><span data-i18n-html="step1"><strong>Aim</strong>Move your mouse or drag a finger across the water. Arrow keys or WASD work too.</span></li>
+        <li><b>2</b><span data-i18n-html="step2"><strong>Guide</strong>Keep a ship in your beam: it turns for home, safe from rocks, into the harbor light.</span></li>
+        <li><b>3</b><span data-i18n-html="step3"><strong>Hold</strong>Wrecked or lost ships dim a flame. Three gone and the harbor goes dark.</span></li>
+      </ul>
+      <p class="footnote"><span data-i18n="bestRun">Best run</span> <span id="titleBest" class="num">0</span> <span class="sep">·</span> <span data-i18n="streakGoal">Rescue six in a row to win back a flame</span></p>
+    </section>
+
+    <section id="panelOver" class="panel" hidden>
+      <div class="panel-bar is-end">
+        <button class="lang-pill" type="button" data-lang-toggle aria-label="Switch to Chinese">中文</button>
+      </div>
+      <div class="kicker" data-i18n="overKicker">The lamp has gone dark</div>
+      <h2 class="over-title" data-i18n="overTitle">The harbor falls silent.</h2>
+      <p class="subcopy" data-i18n="overSub">Three flames lost to the storm. The bay remembers every ship you brought home.</p>
+      <div class="stats">
+        <div class="stat big"><span class="label" data-i18n="statLight">Light gathered</span><span id="overScore" class="val">0</span></div>
+        <div class="stat"><span class="label" data-i18n="statShips">Ships saved</span><span id="overRescued" class="val">0</span></div>
+        <div class="stat"><span class="label" data-i18n="statCombo">Best combo</span><span id="overCombo" class="val">×1</span></div>
+      </div>
+      <div><span id="newBestBadge" class="badge" data-i18n="newBest" hidden>New best run</span></div>
+      <p class="footnote"><span data-i18n="bestRun">Best run</span> <span id="overBest" class="num">0</span></p>
+      <p id="cloudStatus" class="cloud-status" role="status" aria-live="polite" hidden></p>
+      <div class="actions">
+        <button id="againBtn" class="primary" type="button"><span data-i18n="again">Sail again</span><kbd>Enter</kbd></button>
+        <button id="boardBtnOver" class="ghost" type="button" data-i18n="leaderboard">Leaderboard</button>
+        <button id="titleBtn" class="ghost" type="button" data-i18n="toTitle">Back to title</button>
+      </div>
+    </section>
+
+    <section id="panelPause" class="panel" hidden>
+      <div class="panel-bar is-end">
+        <button class="lang-pill" type="button" data-lang-toggle aria-label="Switch to Chinese">中文</button>
+      </div>
+      <div class="kicker" data-i18n="pauseKicker">Still night</div>
+      <h2 data-i18n="pausedHeading">Paused</h2>
+      <p data-i18n="pauseBody">The ships wait where you left them.</p>
+      <div class="actions">
+        <button id="resumeBtn" class="primary" type="button"><span data-i18n="resume">Keep watch</span><kbd>Esc</kbd></button>
+      </div>
+    </section>
+
+    <section id="panelBoard" class="panel panel-board" hidden>
+      <div class="panel-bar">
+        <span class="panel-bar-label" data-i18n="leaderboard">Leaderboard</span>
+        <button class="lang-pill" type="button" data-lang-toggle aria-label="Switch to Chinese">中文</button>
+      </div>
+      <h2 class="over-title board-heading" data-i18n="boardHeading">Keepers of the light</h2>
+      <p class="subcopy board-sub" data-i18n="boardSub">The brightest runs on the bay.</p>
+      <div id="boardTabs" class="board-tabs" role="tablist" aria-label="Leaderboard" hidden>
+        <button id="boardTabPc" class="board-tab" type="button" role="tab" data-board="pc" aria-selected="false" data-i18n="boardPc">PC</button>
+        <button id="boardTabMobile" class="board-tab" type="button" role="tab" data-board="mobile" aria-selected="false" data-i18n="boardMobile">Mobile</button>
+      </div>
+      <div id="boardGuest" class="board-guest" hidden>
+        <p data-i18n="boardLoginPrompt">Sign in to see the leaderboard.</p>
+        <button id="boardLoginBtn" class="primary" type="button" data-i18n="login">Sign in</button>
+      </div>
+      <div id="boardMain" hidden>
+        <div id="boardMyRank" class="board-me" hidden></div>
+        <div id="boardList" class="board-list" role="list"></div>
+      </div>
+      <p id="boardState" class="board-state-text" role="status" aria-live="polite" hidden></p>
+      <div class="actions board-actions">
+        <button id="boardRefreshBtn" class="ghost" type="button" data-i18n="refresh">Refresh</button>
+        <button id="boardBackBtn" class="primary" type="button" data-i18n="back">Back</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- @inject:sdk -->
+
+<!-- @inject:game -->
+</body>
+</html>

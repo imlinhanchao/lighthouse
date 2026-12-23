@@ -188,7 +188,7 @@ async function connect(debugPort) {
       m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result);
       return;
     }
-    if (m.method && listeners.has(m.method)) for (const fn of listeners.get(m.method)) fn(m.params);
+    if (m.method && listeners.has(m.method)) { const fns = listeners.get(m.method); (Array.isArray(fns) ? fns : [fns]).forEach((fn) => fn(m.params)); }
   });
   listeners.set('Runtime.exceptionThrown', (p) => logs.push({ type: 'EXCEPTION', text: p.exceptionDetails.exception?.description || p.exceptionDetails.text }));
   listeners.set('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') logs.push({ type: 'console.error', text: p.args.map((a) => a.value ?? a.description ?? '').join(' ') }); });

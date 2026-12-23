@@ -2,7 +2,7 @@
 
 > 暴风雨之夜，礁石暗藏。扫动灯塔的光束，把迷途的船带回港湾。
 
-《海港灯火》是一款**单文件部署、无运行时外部依赖、离线可玩**的浏览器小游戏。画面全部由 Canvas 2D 实时绘制，声音全部由 Web Audio 实时合成，不加载任何外部图片、音频、字体或第三方库。平台能力（登录、云存档、排行榜）由 `fishpi-play@0.0.6` 提供，构建时已内联进 `index.html`，运行时不访问 CDN。支持桌面与移动端，内置简体中文与英文；未登录或离线时仍可完整游玩并保存本地最佳分。
+《海港灯火》是一款**单文件部署、无运行时外部依赖、离线可玩**的浏览器小游戏。源码按职责拆分在 `src/`（HTML 模板、分区 CSS、ES Modules JS），通过 `npm run build` 打包为单文件 `index.html`：样式压缩内联，SDK 与游戏脚本分别经**混淆 + 加密**后内联，并带浏览器端同步解密加载器。画面全部由 Canvas 2D 实时绘制，声音全部由 Web Audio 实时合成，不加载任何外部图片、音频、字体或第三方库。平台能力（登录、云存档、排行榜）由 `fishpi-play@0.0.6` 提供，构建时已内联进 `index.html`，运行时不访问 CDN。支持桌面与移动端，内置简体中文与英文；未登录或离线时仍可完整游玩并保存本地最佳分。
 
 | 标题（中文） | 对局（中文） |
 | --- | --- |
@@ -54,7 +54,7 @@
 
 ## 功能特性
 
-- **单文件部署**：`index.html` 包含全部 HTML、CSS、JS、SVG 图标、内联 PNG 主屏幕图标与内联打包的 `fishpi-play@0.0.6`；断网可玩，运行时无外部依赖。
+- **单文件部署**：构建产物 `index.html` 包含全部 HTML、压缩 CSS、加密混淆后的游戏脚本与 SDK、SVG 图标、内联 PNG 主屏幕图标，以及内联打包的 `fishpi-play@0.0.6`；断网可玩，运行时无外部依赖。源码结构见[文件结构](#文件结构)。
 - **平台账号（可选）**：通过 `fishpi-play@0.0.6` 接入 `https://play.adventext.fun`（游戏 key `lighthouse`）；标题面板支持登录/退出并显示头像与昵称，已有 token 自动校验，网络或平台故障只做轻提示，不影响游戏。
 - **云存档**：登录后读写云端存档 `{ v: 1, best }`，与本地最佳分取较大值合并；本地更高或云端无有效存档时回写，云端更高时同步回本地，退出登录保留本地最佳。
 - **分设备排行榜**：按设备分为 **PC 榜 `pc`** 与 **手机榜 `mobile`**（页面加载时按 `(pointer: coarse)` 与移动端 UA 判定，平板/触屏设备归入手机榜），每台设备只向对应榜单提交；排行榜面板提供 `PC 榜` / `手机榜` 标签页，默认显示当前设备榜单，可切换查看另一榜（前 20 名、头像/昵称/分数/救回与连击副行、我的名次、本人高亮、刷新与失败重试，401 自动失效退出）。结算时已登录且得分 > 0 自动提交到当前设备榜（附 `metadata: { rescued, combo }`，仅更高分刷新纪录），刚登录时若历史最佳 > 0 自动补交。
@@ -94,16 +94,25 @@
 - 排行榜按设备分为 `board: 'pc'` 与 `board: 'mobile'` 两个独立榜单、`pageSize: 20`；设备分类在页面加载时确定：`matchMedia('(pointer: coarse)')` 为真或 UA 匹配移动设备（Android / iPhone / iPad / iPod / Mobile / HarmonyOS）进入手机榜，否则进入 PC 榜；当前设备只向自己的榜单提交，面板默认打开自己的榜单并支持切换查看另一榜。结算提交 `metadata: { rescued, combo }`（`combo` 为当局最高连击倍率 `×N`），副行显示「救回 N 艘 · 最高连击 ×M」；登录补交历史最佳时不带元数据（避免伪造历史场次数据）。服务端仅保留更高分；低分结算显示「云端最佳」。此前的 `default` 榜不再在界面展示。
 - 提交结果会用于兜底更新本地最佳与云存档（例如其他设备已有更高分时），所有失败场景本地最佳都会保留并显示轻量状态。
 
-### SDK 构建与更新
+### 构建与脚本保护
 
-仓库已提交内联好 SDK 的 `index.html`，直接部署/打开即可，无需在部署环境安装依赖。仅在升级或重新生成 SDK 时需要：
+仓库已提交构建好的 `index.html`，直接部署/打开即可，无需在部署环境安装依赖。修改 `src/` 或升级依赖后重新构建：
 
 ```bash
-npm install          # 安装 fishpi-play@0.0.6 与 esbuild
-npm run build        # 重新打包并写入 index.html 中 <fishpi-play:start> / <fishpi-play:end> 标记之间
+npm install          # 安装 fishpi-play@0.0.6、esbuild 与 javascript-obfuscator
+npm run build        # 生产构建：压缩 CSS/JS、脚本混淆 + 加密、内联 SDK，生成根目录 index.html
+npm run build:dev    # 开发构建：不压缩、不混淆/加密，便于断点调试
+npm run build:sdk    # 仅重新打包 fishpi-play 并替换 index.html 中的 SDK 块
 ```
 
-`scripts/build-sdk.mjs` 会校验安装的 `fishpi-play` 版本必须为 `0.0.6`，打包为全局 `window.FishpiPlay`（含 `GameSDK`），重复运行幂等；生成块带 `fishpi-play 0.0.6 (MIT)` 标识。
+构建管线（`scripts/build.mjs`）分四步：
+
+1. 按文件名顺序拼接 `src/styles/*.css` 并用 esbuild 压缩，注入模板 `<style>`。
+2. `scripts/build-sdk.mjs` 校验 `node_modules/fishpi-play` 版本必须为 `0.0.6`，用 esbuild 打包为设置全局 `window.FishpiPlay = { GameSDK }` 的 IIFE。
+3. `src/js/main.js` 经 esbuild 打包为单文件 IIFE，再用 `javascript-obfuscator`（控制流平坦化、死代码注入、字符串数组 RC4 编码、十六进制标识符）混淆。
+4. `scripts/lib/protect.mjs` 对混淆后的脚本再做 RC4 流加密 + Base64，只把密文与一个同步解密加载器写入 `index.html`；加载器在运行时解密并用间接 `eval` 在全局作用域执行，兼容 `file://` 与没有 `crypto.subtle` 的局域网 HTTP 场景。SDK 与游戏脚本分别保护，生成块带 `fishpi-play:start/end` / `harborlight-game:start/end` 标记与 `fishpi-play 0.0.6 (MIT)` 署名。
+
+加固参数集中在 `scripts/lib/protect.mjs`（`OBFUSCATOR_OPTIONS` 与 RC4 加载器）；固定随机种子与由内容派生的密钥使重复构建结果可复现。`--no-protect` 跳过混淆加密但仍压缩，`--dev` 完全保留可读源码。
 
 ### GitHub Pages 部署
 
@@ -117,7 +126,7 @@ npm run build        # 重新打包并写入 index.html 中 <fishpi-play:start> 
 
 ### 安全提示
 
-按 SDK 0.0.6 的设计，`submitScore` 的 HMAC 签名在浏览器内完成，因此 `SIGN_SECRET` 对任何玩家可见，**纯前端无法防止伪造分数**（签名只防传输篡改与重放）。如需降低影响，可在平台管理后台为 `lighthouse` 配置合理的 `minScore` / `maxScore`；要真正防作弊需要自建后端代理代签，超出静态单文件游戏范围。
+按 SDK 0.0.6 的设计，`submitScore` 的 HMAC 签名在浏览器内完成，因此 `SIGN_SECRET` 对任何玩家可见，**纯前端无法防止伪造分数**（签名只防传输篡改与重放）。构建时的脚本混淆与加密用于提高随手查看、复制或篡改脚本的门槛（浏览器必须能解密执行，无法做到真正保密，密钥与签名密钥在运行时仍可被提取）；如需降低影响，可在平台管理后台为 `lighthouse` 配置合理的 `minScore` / `maxScore`；要真正防作弊需要自建后端代理代签，超出静态单文件游戏范围。
 
 ## 移动端兼容
 
@@ -149,50 +158,100 @@ npm run build        # 重新打包并写入 index.html 中 <fishpi-play:start> 
 - **切换**：标题、暂停、结算面板右上角的小圆角按钮显示目标语言（中文界面显示 `EN`，英文界面显示 `中文`），点击立即生效并写入本地存储。
 - **翻译范围**：全部界面文案、动态提示、Canvas 飘字（触礁 / 漂失 / `WRECKED` / `LOST`）、按钮 `aria-label` 与 `title`、`<html lang>`、`document.title`、画布无障碍描述。
 - **中文字体**：字体栈覆盖 macOS（宋体-简 / 苹方）、Windows（宋体 / 微软雅黑）、Linux（Noto Serif / Sans CJK SC）等系统字体，不依赖外部字体文件；针对中文调整了行高、字距与标题行盒，避免大字裁切。
-- **新增语言**：在 `<script>` 顶部的 `I18N` 中增加一份同键字典，扩展 `lang` 判定与切换按钮逻辑即可；HTML 中静态文案通过 `data-i18n` / `data-i18n-html` 驱动。
+- **新增语言**：在 `src/js/core/i18n.js` 的 `I18N` 中增加一份同键字典，扩展 `lang` 判定与切换按钮逻辑即可；`src/index.html` 中静态文案通过 `data-i18n` / `data-i18n-html` 驱动。修改后运行 `npm run build` 重新生成 `index.html`。
 
 ## 文件结构
 
 ```text
 game/
-├── index.html                       # 完整游戏（单文件部署，内联 fishpi-play 0.0.6）
-├── .github/workflows/deploy-pages.yml # GitHub Actions Pages 部署（仅发布 index.html）
-├── package.json / package-lock.json # 仅构建 SDK 内联块所需（fishpi-play@0.0.6 + esbuild）
+├── index.html                         # 构建产物：单文件离线游戏（内联压缩 CSS、加密混淆脚本、内联 SDK）
+├── src/
+│   ├── index.html                     # HTML 模板（@inject:styles / @inject:sdk / @inject:game 占位）
+│   ├── styles/
+│   │   ├── 01-tokens.css              # 设计变量、基础重置、画布与光标
+│   │   ├── 02-hud.css                 # HUD、连击条、火焰、暂停/静音按钮、提示与气泡
+│   │   ├── 03-panels.css              # 遮罩与标题 / 结算 / 暂停面板
+│   │   ├── 04-platform.css            # 面板栏、账号胶囊、云状态、排行榜
+│   │   └── 05-responsive.css          # 语言按钮、CJK 排版、响应式媒体查询与减少动效
+│   └── js/
+│       ├── main.js                    # 入口：装配 UI 刷新、绑定输入、调试钩子、启动与平台初始化
+│       ├── core/
+│       │   ├── constants.js           # 平台配置、存储键、光束/连击常量、设备分榜判定
+│       │   ├── math.js                # 数学、格式化、roundRect、减少动效检测
+│       │   ├── storage.js             # 安全 localStorage 读写
+│       │   ├── dom.js                 # DOM 元素引用缓存
+│       │   ├── state.js               # 共享可变状态（world / runtime / game / platform / input）
+│       │   └── i18n.js                # I18N 字典、语言判定、文案应用与切换
+│       ├── audio/
+│       │   └── sound-engine.js        # Web Audio 合成环境音与全部音效
+│       ├── game/
+│       │   ├── layout.js              # 视口重排、装饰层生成、光束缓存
+│       │   ├── rocks.js               # 礁石随机生成
+│       │   ├── beam.js                # 瞄准点约束与光束判定
+│       │   ├── ships.js               # 船只生成、引导/迷航运动、碰撞与到港事件
+│       │   ├── effects.js             # 环、飘字与粒子更新
+│       │   ├── flow.js                # title/playing/paused/dying/gameover 状态机与重置
+│       │   ├── scoring.js             # 连击计分、回火/奖励、失船反馈
+│       │   ├── simulation.js          # 各模式逐帧模拟更新
+│       │   ├── loop.js                # requestAnimationFrame 驱动与暂停节流
+│       │   └── render/
+│       │       ├── environment.js     # 海面、云、波浪、礁石、尾迹、雨、闪电/红闪/暗角
+│       │       ├── ships.js           # 船只与进港前景层级
+│       │       ├── structures.js      # 光束、码头、岛屿与灯塔
+│       │       ├── effects.js         # 环、粒子、飘字
+│       │       └── scene.js           # 单帧渲染顺序
+│       ├── platform/
+│       │   ├── url.js                 # OAuth 临时参数清理与回跳地址构造
+│       │   ├── ui.js                  # 账号胶囊、云状态、排行榜 DOM 渲染
+│       │   └── actions.js             # 登录/退出、云存档同步、提交、榜单请求与平台初始化
+│       ├── ui/
+│       │   ├── hud.js                 # HUD、静音按钮、提示、气泡
+│       │   ├── panels.js              # 面板与遮罩显隐
+│       │   └── input.js               # 指针/键盘/按钮事件与视口重排调度
+│       └── debug/
+│           └── hooks.js               # window.__harborlight 调试与测试钩子
 ├── scripts/
-│   ├── build-sdk.mjs                # 打包 SDK 并写入 index.html 标记之间（npm run build）
-│   ├── scan_node_implant.py         # 扫描 LILITH_VITE_V3 Node 预加载后门（进程 / 持久化 / node_modules 注入）
-│   └── clean_node_implant.py        # 清理上述后门（保留只读 .txt 样本，默认 ~/malware-samples/lilith-vite-v39）
-├── README.md                        # 本文件：上手、玩法、特性、平台接入、移动端、调试
+│   ├── build.mjs                      # 完整构建管线：样式 + SDK + 游戏打包、混淆、加密、输出 index.html
+│   ├── build-sdk.mjs                  # 校验并打包 fishpi-play@0.0.6；可单独更新 SDK 块
+│   └── lib/protect.mjs                # javascript-obfuscator 混淆 + RC4 加密 + 浏览器同步解密加载器
+├── .github/workflows/deploy-pages.yml # GitHub Actions Pages 部署（仅发布 index.html）
+├── package.json / package-lock.json   # 构建依赖（fishpi-play@0.0.6 + esbuild + javascript-obfuscator）
+├── README.md                          # 本文件：上手、玩法、特性、平台接入、移动端、调试
 ├── docs/
-│   ├── DESIGN.md                    # 设计文档：规则数值、状态机、平台接入、视觉 / 音频 / 移动端设计
-│   ├── TESTING.md                   # 测试文档：环境、自动化、验收清单、已知限制
-│   └── screenshots/                 # 文档截图（标题 / 对局 / 结算 / 手机竖屏）
+│   ├── DESIGN.md                      # 设计文档：规则数值、状态机、平台接入、视觉 / 音频 / 移动端设计
+│   ├── TESTING.md                     # 测试文档：环境、自动化、验收清单、已知限制
+│   └── screenshots/                   # 文档截图（标题 / 对局 / 结算 / 手机竖屏）
 ├── tests/
-│   ├── cdp-mobile-smoke.mjs         # 零依赖移动端 CDP 冒烟测试（Node ≥ 22 + Chrome）
-│   └── platform-smoke.mjs           # 平台登录/云存档/排行榜模拟联调与多尺寸面板测试
-├── node_modules/                    # 仅构建用，不参与部署（可忽略）
-├── .agents/  .claude/  skills-lock.json   # 工作区技能配置（与游戏运行无关）
+│   ├── cdp-mobile-smoke.mjs           # 零依赖移动端 CDP 冒烟测试（Node ≥ 22 + Chrome）
+│   └── platform-smoke.mjs             # 平台登录/云存档/排行榜模拟联调与多尺寸面板测试
+├── node_modules/                      # 仅构建用，不参与部署（可忽略）
+└── .gitignore
 ```
 
-### `index.html` 内部结构（自上而下）
+### 源码结构与构建产物
 
-| 区块 | 内容 |
+| 位置 | 内容 |
 | --- | --- |
-| `<head>` | 视口、深色配色、移动 Web App 元标签、SVG favicon、内联 PNG `apple-touch-icon`、标题 |
-| `<style>` | 设计变量；HUD；提示与气泡；面板；面板栏 / 账号 / 排行榜样式；语言按钮与 CJK 排版；响应式、矮屏 / 窄屏媒体查询；`hover: none`、`pointer: coarse`、`prefers-reduced-motion` |
-| `<body>` | 画布 `#game`、HUD、提示 `#hint`、气泡 `#toast`、`#overlay`（标题 / 结算 / 暂停 / 排行榜四个面板，各带语言切换按钮；标题面板含账号栏，结算面板含云端状态行） |
-| `<script>`（内联 SDK） | `<fishpi-play:start>` / `<fishpi-play:end>` 标记之间为 `fishpi-play@0.0.6` IIFE（全局 `window.FishpiPlay`），由 `npm run build` 生成 |
-| `<script>`（游戏） | ① 常量、i18n 字典、语言函数与平台配置；② `SoundEngine` 音效引擎；③ 世界状态与平台状态 / 登录 / 云存档 / 排行榜逻辑；④ 布局、船只 / 礁石生成与物理；⑤ 流程、HUD、事件、模拟；⑥ 全部绘制函数；⑦ 主循环、输入处理、视口调度、语言按钮、调试钩子与启动 |
+| `src/index.html` | 视口、深色配色、移动 Web App 元标签、SVG favicon、内联 PNG `apple-touch-icon`；画布 `#game`、HUD、提示、气泡与四个遮罩面板 DOM；三个构建注入标记 |
+| `src/styles/` | 见上方文件树的五段 CSS：设计变量、HUD 与提示、面板、平台账号/排行榜、CJK 排版与响应式媒体查询 |
+| `src/js/core/` | 常量、数学/绘图助手、安全存储、DOM 缓存、共享可变状态（`world` / `runtime` / `game` / `platform` 等）与 i18n |
+| `src/js/game/` | 布局重排、礁石、光束、船只与物理、特效、模式状态机、计分/奖励、模拟更新、主循环；`render/` 按层拆分绘制并由 `scene.js` 合成 |
+| `src/js/platform/` | URL 参数处理、平台 UI 渲染、登录/云存档/排行榜/提交与初始化；通过 `platform/ui.js` 与 `ui/hud.js` 解耦 |
+| `src/js/ui/` | HUD/提示/气泡、面板显隐、事件与输入绑定、视口重排调度 |
+| `src/js/debug/hooks.js` | `window.__harborlight` 只读快照与流程控制钩子 |
+| `index.html`（构建产物） | 内联压缩 `<style>`、`<!-- fishpi-play:start -->` / `<!-- fishpi-play:end -->` 之间的加密混淆 SDK、`<!-- harborlight-game:start -->` / `<!-- harborlight-game:end -->` 之间的加密混淆游戏脚本 |
 
 ## 开发与调试
 
 ### 常用调参入口
 
-- 光束：`BEAM_HALF`（判定半角，0.172 rad）、`BEAM_EASE`（跟随速率 26）、`COMBO_BASE`（连击基准窗口 6.2s）。
-- 布局：`resize()` 中的 `lantern.y = H * 0.60`、`dock.y = H * 0.895`、`islandHalf`、`beamRange`、`DPR` 上限 2。
-- 船只与刷新：`spawnShip()` 中的船型尺寸、速度、转向与 28% 大帆船概率；`updatePlaying()` 中的上限 `min(6, 2 + floor(rescued / 3))` 与刷新间隔；`makeRocks()` 中的礁石数量与走廊。
-- 连击与奖励：`onSaved()` 中的窗口公式、倍率 `min(8, streak)`、每 6 连的回火 / +1,000 分支。
-- 文案与语言：`I18N` 字典。
+- 光束：`src/js/core/constants.js` 的 `BEAM_HALF`（判定半角，0.172 rad）、`BEAM_EASE`（跟随速率 26）、`COMBO_BASE`（连击基准窗口 6.2s）。
+- 布局：`src/js/game/layout.js` 的 `resize()` 中 `lantern.y = H * 0.60`、`dock.y = H * 0.895`、`islandHalf`、`beamRange`、`DPR` 上限 2。
+- 船只与刷新：`src/js/game/ships.js` 的 `spawnShip()`（船型、速度、转向、28% 大帆船概率）；`src/js/game/simulation.js` 的 `updatePlaying()`（上限 `min(6, 2 + floor(rescued / 3))` 与刷新间隔）；`src/js/game/rocks.js` 的 `makeRocks()`（礁石数量与走廊）。
+- 连击与奖励：`src/js/game/scoring.js` 的 `onSaved()`（窗口公式、倍率 `min(8, streak)`、每 6 连的回火 / +1,000 分支）。
+- 文案与语言：`src/js/core/i18n.js` 的 `I18N` 字典。
+- 平台配置：`src/js/core/constants.js` 的 `GAME_KEY`、`PLATFORM_BASE`、`SIGN_SECRET`。
+- 调试钩子：`src/js/debug/hooks.js` 的 `window.__harborlight`。
 
 ### 调试钩子 `window.__harborlight`
 
@@ -228,6 +287,13 @@ game/
 ## 测试与兼容性
 
 - 已在 Linux + Chrome 158（headless）中，通过基于 Node 22 原生 `WebSocket` / `fetch` 的 CDP 脚本驱动**真实鼠标、键盘与触摸事件**完成桌面与移动仿真测试；无控制台报错。详见 [docs/TESTING.md](docs/TESTING.md)。
+- 两套测试均直接读取构建产物根目录 `index.html`，修改 `src/` 后先重新构建再测试：
+
+  ```bash
+  npm run build
+  npm test
+  ```
+
 - 一键移动端冒烟测试：
 
   ```bash
@@ -244,6 +310,8 @@ game/
   ```
 
 - **未覆盖**：真实摸鱼派账号的完整 OAuth 登录与线上真实排行榜读写需在部署域名下手动验收（自动化用模拟平台响应并校验了 HMAC 签名）；真实 iOS / Android 硬件上的音频听感、振动与长时间运行发热未人工验证；Firefox / Safari 未逐项实测（实现只使用标准 Canvas 2D、Pointer Events、Web Audio 与 ES2020 语法，并带 `webkit` 前缀与 `try/catch` 回退）。
+
+> 生产构建的脚本经过混淆与加密，测试通过 `window.__harborlight` 钩子与真实 DOM/输入事件验证行为，不依赖源码文本；需要阅读源码调试时使用 `npm run build:dev` 生成未保护的 `index.html`（调试完记得再运行 `npm run build`）。
 
 ## 文档索引
 

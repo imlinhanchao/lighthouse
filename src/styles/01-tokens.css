@@ -1,0 +1,24 @@
+  :root{
+    color-scheme:dark;
+    --ink:#06131c; --ink-2:#0a1e2a; --cream:#f6ead2; --muted:#a6bcc0;
+    --gold:#ffd27a; --gold-2:#f3ae55; --coral:#ff8a64;
+    --sans:"Avenir Next","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","Liberation Sans",system-ui,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype","P052",Palatino,"Book Antiqua",Georgia,"Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","Noto Serif","Bitstream Charter",serif;
+    --pad:clamp(16px,2.4vw,30px);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%;margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{
+    background:#040c12;color:var(--cream);font-family:var(--sans);overflow:hidden;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #app{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #game{
+    position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;
+    -webkit-tap-highlight-color:transparent;outline:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  body[data-mode="playing"] #game{cursor:crosshair}

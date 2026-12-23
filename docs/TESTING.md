@@ -1,6 +1,6 @@
 # 《海港灯火》测试文档
 
-> 对应实现：`index.html`。本文记录测试环境、已执行的自动化与探索性验证、移动端与中文验收结果，以及尚未覆盖的限制。测试命令与可选脚本见 [README · 开发与调试](../README.md#开发与调试)。
+> 对应实现：`src/` 模块化源码，构建产物为根目录 `index.html`（内联压缩 CSS 与加密混淆脚本）。本文记录测试环境、已执行的自动化与探索性验证、移动端与中文验收结果，以及尚未覆盖的限制。测试命令与可选脚本见 [README · 开发与调试](../README.md#开发与调试)。
 
 ## 1. 测试环境
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 操作系统 | Linux（x86_64） |
 | Node.js | v22.22.1（使用内置 `WebSocket`、`fetch`、`http`、`crypto`；两套测试脚本均零第三方 npm 依赖） |
-| 构建工具 | npm 11.19.1；`npm install` 安装 `fishpi-play@0.0.6` 与 `esbuild` 仅用于重新生成内联 SDK 块（`npm run build`），运行与测试不依赖 `node_modules` |
+| 构建工具 | npm 11.19.1；`npm install` 安装 `fishpi-play@0.0.6`、`esbuild` 与 `javascript-obfuscator`，用于 `npm run build` 打包 `src/`、混淆加密脚本并生成 `index.html`；运行与测试不依赖 `node_modules` |
 | 浏览器 | Google Chrome 158.0.8127.107，`--headless=new` 无头模式，CDP 驱动 |
 | 桌面视口 | 1280×720，DPR 1（另有人工检查 1024×600、844×390 等尺寸） |
 | 移动仿真 | CDP `Emulation.setDeviceMetricsOverride(mobile:true, deviceScaleFactor:3)` + `Emulation.setTouchEmulationEnabled(enabled:true, maxTouchPoints:5)`；竖屏 390×844、横屏 844×390，另测 320×568、360×640、412×915、768×1024 |
@@ -27,7 +27,7 @@ node tests/cdp-mobile-smoke.mjs
 CHROME_BIN=/usr/bin/google-chrome PORT=9500 node tests/cdp-mobile-smoke.mjs
 ```
 
-脚本会启动无头 Chrome、启用 390×844 / DPR 3 触屏仿真、打开 `index.html?lang=zh`，以真实触摸事件完成“点按开始 → 单指按住拖动引航 → 暂停 / 继续 → 旋转横屏 → 缩放到 320×568”，最后清理进程与临时目录；全部通过返回退出码 0，否则返回 1。
+脚本会启动无头 Chrome、启用 390×844 / DPR 3 触屏仿真、打开 `index.html?lang=zh`，以真实触摸事件完成“点按开始 → 单指按住拖动引航 → 暂停 / 继续 → 旋转横屏 → 缩放到 320×568”，最后清理进程与临时目录；全部通过返回退出码 0，否则返回 1。两套测试默认针对生产构建（脚本已混淆 + 加密）；调试源码可先运行 `npm run build:dev`。
 
 最近一次运行结果（15 项全部通过，拖动引航在 7.9s 时救回第一艘船；救援耗时随随机船位在数秒内波动）：
 
@@ -201,6 +201,9 @@ npm test
 | 连续到港时飘分数字重叠 | `addText` 对相近位置的飘字逐层上移 26px 避让 |
 | 接入平台后标题 / 结算面板在矮横屏（844×390）超出视口 | 新增面板栏与排行榜后，在 `max-height:560px and min-width:560px` 中压缩面板内边距、面板栏高度、统计块、结算状态行与排行榜列表高度（`max-height:min(32vh,150px)`）；复测 844×390 标题 323px、排行榜 333px、结算 350px 均在视口内 |
 | 登录失败提示被遮罩面板挡住 | `.toast` 层级由 13 提升到 30，位于遮罩面板（20）之上，仍在 `prefers-reduced-motion` 下压缩过渡 |
+| 项目结构扁平、单文件维护困难 | 拆分为 `src/index.html` + `src/styles/*.css` + `src/js/{core,audio,game,platform,ui,debug}` ES Modules；`scripts/build.mjs` 统一打包为单文件 `index.html`，并新增 `build:dev` / `build:sdk` |
+| 打包脚本可读、易被复制篡改 | 构建管线新增 `scripts/lib/protect.mjs`：esbuild 压缩 → `javascript-obfuscator` 混淆 → RC4 + Base64 加密 → 内联同步解密加载器；SDK 与游戏脚本分别保护，生产构建输出 547KB 单文件并通过全部 73 项自动化检查 |
+| 测试 CDP 消息监听器把事件回调当数组迭代，页面一出异常测试进程即崩溃 | 两套测试脚本的 CDP `listeners` 兼容单回调/数组，能正确收集 `EXCEPTION` / `console.error` 并输出诊断 |
 | OAuth 回跳地址残留登录参数 / 标记 | 登录回跳 URL 仅保留 `lang` 等正常参数并附加 `auth=1`（排行榜入口加 `board=1`）；启动处理后用 `history.replaceState` 清除 `openid.*` / `redirect` / `auth` / `board`，并据此区分“刚登录补交一次”和普通刷新 |
 
 ## 8. 已知限制与未覆盖项
@@ -214,5 +217,6 @@ npm test
 - **无头环境无法验证系统级安全区像素**：`env(safe-area-inset-*)` 的布局通过 CSS 规则与桌面/仿真核对，真实刘海屏效果需真机确认。
 - **真实平台登录 / 线上排行榜未自动化**：`tests/platform-smoke.mjs` 用注入的模拟 `fetch` 与本地状态验证前端流程与签名算法；真实摸鱼派 OAuth、真实跨域 / 域名白名单 / CORS、线上排行榜分页与中文昵称 / 头像加载需在部署域名用真实账号按手工清单验收。
 - **签名密钥公开**：按 SDK 0.0.6 要求 `SIGN_SECRET` 内嵌在 `index.html`，查看源码即可伪造分数；平台签名仅防传输篡改 / 重放，无法防纯前端伪造，需靠后台 `minScore` / `maxScore` 或自建后端代签缓解。
+- **构建脚本加密的边界**：`index.html` 中的 SDK 与游戏脚本经过混淆 + RC4 加密并在运行时解密，只能提高随手查看 / 复制的门槛，无法阻止有能力的用户在浏览器中还原、断点或篡改；不应把客户端加密当作密钥或防作弊手段。
 - **云存档单槽位与排行榜范围**：云存档覆盖保存单个 `{ v: 1, best }`，不含场次等扩展统计；多端同时修改时以 `max` 合并最佳分。排行榜分 `pc` / `mobile` 两榜，各展示前 20 名（`pageSize=20`）与 `myRank`，未实现翻页；设备归类为页面加载时一次性判定，PC 端缩窄窗口或手机横竖屏不切榜；历史最佳补交只进入提交设备当前所属榜单，且不带 `rescued/combo` 元数据。
 - **测试脚本依赖 Chrome 与 Node 22+**：`tests/cdp-mobile-smoke.mjs` 与 `tests/platform-smoke.mjs` 需要本机可执行的 `google-chrome` / `chromium` 或通过 `CHROME_BIN` 指定；不是所有 CI 镜像都预装。

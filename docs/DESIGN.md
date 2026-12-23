@@ -1,6 +1,6 @@
 # 《海港灯火》设计文档
 
-> 对应实现：`index.html`（单文件部署，内联 `fishpi-play@0.0.6`）。本文件是规则与数值的唯一详细来源；如与代码不一致，以代码为准并请同步更新本文。最后同步于：fishpi-play 平台登录 / 云存档 / 排行榜接入之后。
+> 对应实现：`src/` 下的模块化源码（`src/js/game/`、`src/js/core/`、`src/js/platform/` 等），经 `npm run build` 构建为单文件 `index.html`（内联压缩 CSS、`fishpi-play@0.0.6` 与加密混淆后的脚本）。本文件是规则与数值的唯一详细来源；如与代码不一致，以代码为准并请同步更新本文。最后同步于：项目模块化重构与构建脚本混淆加密之后。
 
 ## 1. 概述
 
@@ -196,7 +196,7 @@
 | 项 | 规则 |
 | --- | --- |
 | 配置 | `GAME_KEY = 'lighthouse'`；`PLATFORM_BASE = 'https://play.adventext.fun'`；回调路径 `/`（需部署在站点根路径）；`SIGN_SECRET` 内联于前端 |
-| SDK 引入 | `scripts/build-sdk.mjs` 用 esbuild 将 `fishpi-play@0.0.6` + `reconnecting-websocket` 打包为 IIFE，写入 `index.html` 的 `<fishpi-play:start>` / `<fishpi-play:end>` 标记之间，运行时全局 `window.FishpiPlay.GameSDK`，不加载 CDN |
+| SDK 引入 | `scripts/build-sdk.mjs` 校验 `fishpi-play@0.0.6` 并用 esbuild 打包为 IIFE（显式设置全局 `window.FishpiPlay = { GameSDK }`），经 `scripts/lib/protect.mjs` 混淆 + RC4 加密后写入 `index.html` 的 `<fishpi-play:start>` / `<fishpi-play:end>` 标记之间；运行时先解密再执行，不加载 CDN |
 | 登录 | 标题面板登录按钮或排行榜内登录按钮 → `sdk.login(returnUrl)`；`returnUrl` 保留 `lang` 与普通参数，追加 `auth=1`（排行榜入口再加 `board=1`）并剔除 `openid.*` / `redirect`；回调 `/?openid...&redirect=...` 由 `sdk.initAuth()` 换 token 后跳回干净地址 |
 | 会话恢复 | 页面启动若 `token_lighthouse` 存在则调用 `getUserProfile()` 校验；401 / `Invalid Token` 退出登录，其他错误保留 token 但本次以游客界面运行；`auth=1` 标记在读取后用 `history.replaceState` 清除 |
 | 云存档 | 内容 `{"v":1,"best":N}`（单槽位覆盖）；登录后 `getArchive()` 与本地 `harborlight.best.v1` 取 `max`：云端更高同步回本地，本地更高或云端无有效存档则回写；读取失败不写入，避免覆盖更高云端分；退出登录保留本地最佳 |
@@ -341,6 +341,8 @@
 | 排行榜只保留更高分、结算自动提交 | 与服务端语义一致；低分不需要客户端判断，服务端返回 `updated` / 当前最佳用于准确提示；刚登录补交历史最佳但不带 metadata，避免编造历史局数据。 |
 | 排行榜按 PC / 手机设备分榜 | PC 大屏与手机小屏/触控的操作难度差异大，混榜不公平；采用页面加载时一次性 `DEVICE_BOARD` 判定保证旋转屏幕或调整窗口不会改变所属榜单，面板可切换查看另一榜。 |
 | `fishpi-play` 构建时内联为单文件 | 0.0.6 的 ESM 产物直接 import `reconnecting-websocket`，运行时 CDN 会破坏离线与单文件特性；esbuild 打包后内联并由脚本校验版本，部署物仍是唯一 `index.html`。 |
+| 源码按职责拆分为 ES Modules，构建成单文件 | `src/js/` 按 core / audio / game / platform / ui / debug 分层，`src/styles/` 分段，`index.html` 只作为构建产物；兼顾可维护性、测试定位与单文件离线部署。 |
+| 构建产物脚本混淆 + 加密 | 满足分发时提高脚本阅读/复制门槛的要求：先 esbuild 压缩、`javascript-obfuscator` 混淆（控制流平坦化、字符串数组 RC4、死代码），再 RC4 + Base64 加密并配合同步解密加载器；由于浏览器必须解密执行，明确不将其视为真正保密（`SIGN_SECRET` 运行时仍可提取），源码仍保留在 `src/` 供构建复现。 |
 | 排行榜作为覆盖面板而非新游戏模式 | 不污染 `title / playing / paused / dying / gameover` 状态机与 HUD；只在标题 / 结算可打开，关闭后回到原模式并恢复入口焦点。 |
 | 签名密钥内嵌并明确告知风险 | SDK 0.0.6 的 `submitScore` 强制在客户端拿密钥签名；纯前端只能防重放/篡改传输，无法防伪造，文档明确提示可配合平台 `minScore` / `maxScore` 降低影响。 |
 | 每帧合并重排 + 尺寸不变时跳过 `resize` | 移动浏览器在地址栏滑动、旋转、软键盘弹出时会连续触发多次 resize / visualViewport 事件；合并并去重可避免对象重复缩放与雨 / 波重建导致的画面跳变。 |
